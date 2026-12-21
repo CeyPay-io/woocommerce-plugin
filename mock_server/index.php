@@ -1046,6 +1046,20 @@ if ($route_path === '/payment/create' && $method === 'POST') {
 }
 
 // 3. Check Status (GET /payment/<transaction_id>)
+// Provider availability (GET /payment/providers). Switch providers off with the
+// MOCK_DISABLED_PROVIDERS env var, e.g. MOCK_DISABLED_PROVIDERS=KUCOIN. Must come
+// before the /payment/{id} status route, which would otherwise match it.
+if ($route_path === '/payment/providers' && $method === 'GET') {
+    $disabled = array_filter(array_map('trim', explode(',', strtoupper((string) getenv('MOCK_DISABLED_PROVIDERS')))));
+    $providers = [];
+    foreach (['BYBIT', 'BINANCE', 'KUCOIN'] as $id) {
+        $providers[] = ['id' => $id, 'enabled' => !in_array($id, $disabled, true)];
+    }
+    header('Content-Type: application/json');
+    echo json_encode(['providers' => $providers]);
+    exit;
+}
+
 if (preg_match('#^/payment/([^/]+)$#', $route_path, $matches) && $method === 'GET') {
     $transaction_id = $matches[1];
     $orders = get_orders();

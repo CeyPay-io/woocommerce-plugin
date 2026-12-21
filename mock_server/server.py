@@ -249,6 +249,13 @@ def create_payment():
     app.logger.info(f"Sending response: {response}")
     return jsonify(response), 201
 
+@app.route('/payment/providers', methods=['GET'])
+def payment_providers():
+    # Switch providers off with MOCK_DISABLED_PROVIDERS, e.g. MOCK_DISABLED_PROVIDERS=KUCOIN
+    import os
+    disabled = {p.strip().upper() for p in os.environ.get('MOCK_DISABLED_PROVIDERS', '').split(',') if p.strip()}
+    return jsonify({"providers": [{"id": p, "enabled": p not in disabled} for p in ("BYBIT", "BINANCE", "KUCOIN")]})
+
 @app.route('/payment/<transaction_id>', methods=['GET'])
 def check_status(transaction_id):
     order = orders.get(transaction_id)

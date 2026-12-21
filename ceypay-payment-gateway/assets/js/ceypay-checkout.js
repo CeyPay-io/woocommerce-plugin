@@ -932,8 +932,9 @@ jQuery(document).ready(function($) {
 
     // Handle Provider Selection
     $(document).on('click', '.ceypay-provider-btn', function() {
-        // Switched off, or a request already in flight (keyboard repeat bypasses pointer-events)
-        if ($(this).is('.ceypay-provider-btn--disabled, .is-loading')) return;
+        // Switched off, or any provider's request already in flight (keyboard repeat bypasses
+        // pointer-events, and a second provider would race the first for the same order)
+        if ($(this).hasClass('ceypay-provider-btn--disabled') || $('.ceypay-provider-btn.is-loading').length) return;
         var provider = $(this).data('provider');
         var orderId = window.ceypayOrderData.order_id;
         var orderKey = window.ceypayOrderData.order_key;
@@ -982,6 +983,11 @@ jQuery(document).ready(function($) {
                     var msg = response.data.message || t('qr_generate_error', 'Error generating QR code');
                     showCeyPayError(msg);
                     $btn.removeClass('is-loading').removeAttr('aria-disabled');
+                    // Switched off since the page loaded: grey it out like the others
+                    if (response.data && response.data.code === 'provider_unavailable') {
+                        ceypay_params.disabled_providers = (ceypay_params.disabled_providers || []).concat([provider]);
+                        applyDisabledProviders();
+                    }
                 }
             },
             error: function() {

@@ -385,9 +385,15 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
             wp_send_json_error(array('message' => 'Invalid provider'));
         }
 
-        // Providers CeyPay has switched off take no new payments
-        if (in_array($provider, self::get_disabled_providers($this->api_url), true)) {
-            wp_send_json_error(array('message' => __('This payment method is temporarily unavailable. Please choose another one.', 'ceypay-payment-gateway')));
+        // Providers CeyPay has switched off take no new payments. Checked live, not from the cache,
+        // so a provider switched back on works at once; if CeyPay can't be reached, its own refusal
+        // at payment creation decides instead.
+        $disabled_now = self::refresh_disabled_providers($this->api_url, true);
+        if (is_array($disabled_now) && in_array($provider, $disabled_now, true)) {
+            wp_send_json_error(array(
+                'code'    => 'provider_unavailable',
+                'message' => __('This payment method is temporarily unavailable. Please choose another one.', 'ceypay-payment-gateway'),
+            ));
         }
 
         // ceypay:analytics-start
@@ -824,44 +830,44 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
     /**
      * The exchange providers CeyPay has switched off (GET /payment/providers), e.g. array('KUCOIN').
      *
-     * Page renders only read the cache: a fresh list (5 minutes) is returned as is, and a stale one
-     * is returned while a background WP-Cron event refreshes it. Only the very first lookup on a
-     * store, with nothing cached at all, waits on the API (2 s at most). On any failure every
-     * provider stays on: CeyPay still refuses a switched-off provider when the payment is created.
+     * Reads are served from cache: a list fetched in the last 5 minutes is returned as is, and an
+     * older one is returned while a background WP-Cron event refreshes it. The API is called inline
+     * (2 s timeout) only on a store's very first lookup, or when the list is over 15 minutes old
+     * because WP-Cron isn't running. On any failure the last known list (empty at first) is kept,
+     * so every provider stays on: CeyPay still refuses a switched-off provider at payment creation.
      *
      * @param string $api_url CeyPay API base URL.
      * @return string[] Disabled provider IDs
      */
     public static function get_disabled_providers($api_url)
     {
-        $key = 'ceypay_disabled_providers_' . md5($api_url);
-
-        $fresh = get_transient($key);
-        if (is_array($fresh)) {
-            return $fresh;
+        $stored = get_option(self::disabled_providers_key($api_url), null);
+        if (! is_array($stored) || ! isset($stored['list'], $stored['at']) || ! is_array($stored['list'])) {
+            return self::refresh_disabled_providers($api_url);
         }
 
-        $stale = get_option($key, null);
-        if (is_array($stale)) {
-            if (! wp_next_scheduled('ceypay_refresh_disabled_providers', array($api_url))) {
-                wp_schedule_single_event(time(), 'ceypay_refresh_disabled_providers', array($api_url));
-            }
-            return $stale;
+        $age = time() - (int) $stored['at'];
+        if ($age > 15 * MINUTE_IN_SECONDS) {
+            // WP-Cron isn't refreshing it (DISABLE_WP_CRON, blocked loopback): fetch inline
+            return self::refresh_disabled_providers($api_url);
         }
-
-        return self::refresh_disabled_providers($api_url);
+        if ($age > 5 * MINUTE_IN_SECONDS && ! wp_next_scheduled('ceypay_refresh_disabled_providers', array($api_url))) {
+            wp_schedule_single_event(time(), 'ceypay_refresh_disabled_providers', array($api_url));
+        }
+        return $stored['list'];
     }
 
     /**
-     * Fetch the disabled providers from CeyPay and cache them. Runs from WP-Cron
-     * (ceypay_refresh_disabled_providers), and inline only on a store's first lookup.
+     * Fetch the disabled providers from CeyPay and store them with the time of the attempt. Runs
+     * from WP-Cron (ceypay_refresh_disabled_providers), and inline as described above.
      *
      * @param string $api_url CeyPay API base URL.
-     * @return string[] Disabled provider IDs
+     * @param bool   $strict  When true, return null instead of the last known list if the fetch fails.
+     * @return string[]|null Disabled provider IDs
      */
-    public static function refresh_disabled_providers($api_url)
+    public static function refresh_disabled_providers($api_url, $strict = false)
     {
-        $key = 'ceypay_disabled_providers_' . md5($api_url);
+        $key = self::disabled_providers_key($api_url);
 
         $response = wp_remote_get(trailingslashit($api_url) . 'payment/providers', array(
             'timeout' => 2,
@@ -878,11 +884,12 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
             if (function_exists('wc_get_logger')) {
                 wc_get_logger()->warning('Failed to fetch CeyPay payment provider status: ' . $reason, array('source' => 'ceypay'));
             }
-            // Keep the last known list, and retry in a minute rather than on every page load
-            $last = get_option($key, array());
-            $last = is_array($last) ? $last : array();
-            set_transient($key, $last, MINUTE_IN_SECONDS);
-            return $last;
+            // Keep the last known list (empty at first) and stamp the attempt, so the next one
+            // goes through WP-Cron in 5 minutes instead of blocking a page load
+            $stored = get_option($key, null);
+            $last = (is_array($stored) && isset($stored['list']) && is_array($stored['list'])) ? $stored['list'] : array();
+            update_option($key, array('list' => $last, 'at' => time()), false);
+            return $strict ? null : $last;
         }
 
         $disabled = array();
@@ -896,9 +903,19 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
             }
         }
 
-        set_transient($key, $disabled, 5 * MINUTE_IN_SECONDS);
-        update_option($key, $disabled, false);
+        update_option($key, array('list' => $disabled, 'at' => time()), false);
         return $disabled;
+    }
+
+    /**
+     * Option name for the disabled providers of one CeyPay API (live and test mode differ).
+     *
+     * @param string $api_url CeyPay API base URL.
+     * @return string
+     */
+    private static function disabled_providers_key($api_url)
+    {
+        return 'ceypay_disabled_providers_' . md5($api_url);
     }
 
     /**

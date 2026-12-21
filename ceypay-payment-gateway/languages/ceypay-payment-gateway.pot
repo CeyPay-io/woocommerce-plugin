@@ -2,297 +2,359 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: CeyPay Payment Gateway 1.3.2\n"
+"Project-Id-Version: CeyPay Payment Gateway 1.3.5\n"
 "Report-Msgid-Bugs-To: https://ceypay.io/\n"
-"POT-Creation-Date: 2026-08-10T00:00:00+00:00\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
-"Language: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-21T11:03:11+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: ceypay-payment-gateway\n"
 
-
-#: ceypay-payment-gateway.php:272
-msgid "Action Needed"
+#. Plugin Name of the plugin
+#: ceypay-payment-gateway.php
+msgid "CeyPay Payment Gateway"
 msgstr ""
 
-#: ceypay-payment-gateway.php:228
-msgid "Action Needed: Complete CeyPay Setup"
+#. Plugin URI of the plugin
+#: ceypay-payment-gateway.php
+msgid "https://docs.ceypay.io/wordpress"
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:460
-msgid "Analytics"
+#. Description of the plugin
+#: ceypay-payment-gateway.php
+msgid "WooCommerce payment gateway for CeyPay IPG."
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:509
-msgid "Awaiting CeyPay payment provider selection."
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:116
-msgid "Back to providers"
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:139
-msgid "By continuing, you agree to our"
-msgstr ""
-
-#: ceypay-payment-gateway.php:334
-#: ceypay-payment-gateway.php:335
-#: includes/class-wc-gateway-ceypay.php:37
+#. Author of the plugin
+#: ceypay-payment-gateway.php
+#: ceypay-payment-gateway.php:469
+#: ceypay-payment-gateway.php:470
+#: includes/class-wc-gateway-ceypay.php:96
 msgid "CeyPay"
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:110
-msgid "CeyPay QR code"
+#. Author URI of the plugin
+#: ceypay-payment-gateway.php
+msgid "https://ceypay.io/"
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:98
-msgid "Choose your preferred payment method."
+#: ceypay-payment-gateway.php:259
+msgid "Action Needed: Complete CeyPay Setup"
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:117
-msgid "Close CeyPay modal"
+#: ceypay-payment-gateway.php:261
+msgid "Your CeyPay payment gateway is almost ready! To start accepting crypto payments, you must configure your <strong>Merchant ID</strong>."
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:100
-msgid "Coming soon"
-msgstr ""
-
-#: ceypay-payment-gateway.php:233
+#: ceypay-payment-gateway.php:264
 msgid "Complete Setup Now"
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:128
-msgid "Connection error. Please try again."
-msgstr ""
-
-#: ceypay-payment-gateway.php:236
+#: ceypay-payment-gateway.php:267
+#: ceypay-payment-gateway.php:372
 msgid "Dismiss"
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:429
-msgid "Enable CeyPay payment"
+#: ceypay-payment-gateway.php:356
+msgid "CeyPay Is Hidden at Checkout"
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:38
-msgid "Enable customers to pay using digital currency balances from supported centralized exchanges with CeyPay."
+#. translators: %s: store currency code
+#: ceypay-payment-gateway.php:362
+msgid "Your store currency is <strong>%s</strong>. CeyPay only accepts payments in <strong>LKR</strong> or <strong>USD</strong>, so it is not shown to customers until you switch the store currency."
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:435
-msgid "Enable test mode"
+#: ceypay-payment-gateway.php:369
+msgid "Change Store Currency"
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:462
-msgid "Enable usage analytics"
+#: ceypay-payment-gateway.php:407
+msgid "Action Needed"
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:427
-msgid "Enable/Disable"
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:126
-msgid "Error"
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:129
-msgid "Error generating QR code"
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:130
-msgid "Failed to refresh QR code"
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:463
-msgid "Help improve CeyPay by sharing anonymous payment flow data (e.g., provider selection, QR interactions, completion rates). No personal information, transaction amounts, or customer data is collected. Data is sent to Google Analytics."
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:441
-msgid "Merchant ID"
-msgstr ""
-
-#. translators: %s: support email address
-#: includes/class-wc-gateway-ceypay.php:141
-msgid "Need some help?<br>Reach %s"
-msgstr ""
-
-#. translators: %s: Payment provider name (e.g., Binance, Bybit)
-#: includes/class-wc-gateway-ceypay.php:581
-msgid "Open %s App"
-msgstr ""
-
-#. translators: %s: payment provider name, e.g. Binance
-#: includes/class-wc-gateway-ceypay.php:112
-msgid "Open %s app"
-msgstr ""
-
-#. translators: %s: payment provider name, e.g. Binance
-#: includes/class-wc-gateway-ceypay.php:113
-msgid "Open app"
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:123
-msgid "Paid! Redirecting..."
-msgstr ""
-
-#. translators: %s: payment provider name, e.g. Binance
-#: includes/class-wc-gateway-ceypay.php:108
-msgid "Pay"
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay-blocks-support.php:70
-#: includes/class-wc-gateway-ceypay.php:46
-msgid "Pay securely with CeyPay using digital currency balance on your favorite CEX."
-msgstr ""
-
-#. translators: %s: payment provider name, e.g. Binance
-#: includes/class-wc-gateway-ceypay.php:106
-#: includes/class-wc-gateway-ceypay.php:569
-msgid "Pay with %s"
-msgstr ""
-
-#. translators: %s: exchange name, e.g. Binance
-#: includes/class-wc-gateway-ceypay.php:102
-msgid "Pay with crypto via %s"
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:975
-msgid "Payment QR code expired via CeyPay. User can refresh to try again."
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:910
-msgid "Payment confirmed via CeyPay Webhook."
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:644
-msgid "Payment confirmed via CeyPay."
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:996
-msgid "Payment failed via CeyPay Webhook."
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:952
-msgid "Payment is under user review via CeyPay."
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:697
-msgid "Payment simulated via Test Mode."
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:110
-msgid "Payment under review"
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:439
-msgid "Place the gateway in test mode using test API keys."
-msgstr ""
-
-#. translators: %s: Payment provider name (e.g., Binance, Bybit)
-#: includes/class-wc-gateway-ceypay.php:570
-msgid "Please scan the QR code below to complete your payment."
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:495
-msgid "Please select a payment provider."
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:136
-msgid "Powered by"
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:138
-msgid "Privacy Policy"
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:122
-msgid "Processing..."
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:112
-msgid "QR code expired"
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:118
-msgid "Refresh QR code"
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:111
-msgid "Refreshing QR..."
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:119
-msgid "Refreshing..."
-msgstr ""
-
-#. translators: %s: payment provider name, e.g. Binance
-#: includes/class-wc-gateway-ceypay.php:107
-msgid "Scan the QR or open your app to finish checkout."
-msgstr ""
-
-#: includes/class-wc-gateway-ceypay.php:97
-msgid "Select provider"
-msgstr ""
-
-#: ceypay-payment-gateway.php:358
+#: ceypay-payment-gateway.php:493
 msgid "Settings"
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:450
-msgid "Show \"Powered by CeyPay\" in the checkout modal"
+#. translators: %s: number of payments taken through CeyPay.
+#: includes/ceypay-review-prompt.php:178
+msgid "You have taken %s payments with CeyPay"
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:448
-msgid "Show branding"
+#: includes/ceypay-review-prompt.php:184
+msgid "If the plugin has been good to your store, a short review on WordPress.org helps other merchants find it. If something is not working, tell us instead and we will fix it."
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:451
-msgid "Show you're a part of the crypto payments movement with a small CeyPay badge in the checkout modal."
+#: includes/ceypay-review-prompt.php:187
+msgid "Leave a review"
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:120
-msgid "Simulate success (test mode)"
+#: includes/ceypay-review-prompt.php:190
+msgid "I need help"
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:121
-msgid "Simulating..."
+#: includes/ceypay-review-prompt.php:193
+msgid "Maybe later"
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:132
-msgid "Simulation error."
+#: includes/class-wc-gateway-ceypay-blocks-support.php:76
+#: includes/class-wc-gateway-ceypay.php:105
+msgid "Pay securely with CeyPay using digital currency balance on your favorite CEX."
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:131
-msgid "Simulation failed: "
+#: includes/class-wc-gateway-ceypay.php:97
+msgid "Enable customers to pay using digital currency balances from supported centralized exchanges with CeyPay."
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:137
-msgid "Terms of Service"
+#: includes/class-wc-gateway-ceypay.php:148
+msgid "Select provider"
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:433
-msgid "Test mode"
+#: includes/class-wc-gateway-ceypay.php:149
+msgid "Choose your preferred payment method."
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:99
+#: includes/class-wc-gateway-ceypay.php:150
 msgid "Test mode active: No real funds will be deducted."
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:127
-msgid "Unknown error"
+#: includes/class-wc-gateway-ceypay.php:151
+msgid "Coming soon"
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:109
-#: includes/class-wc-gateway-ceypay.php:576
+#: includes/class-wc-gateway-ceypay.php:152
+msgid "Unavailable"
+msgstr ""
+
+#. translators: %s: exchange name, e.g. Binance
+#: includes/class-wc-gateway-ceypay.php:154
+msgid "Pay with crypto via %s"
+msgstr ""
+
+#. translators: %s: payment provider name, e.g. Binance
+#. translators: %s: Payment provider name (e.g., Binance, Bybit)
+#: includes/class-wc-gateway-ceypay.php:158
+#: includes/class-wc-gateway-ceypay.php:663
+msgid "Pay with %s"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:159
+msgid "Scan the QR or open your app to finish checkout."
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:160
+msgid "Pay"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:161
+#: includes/class-wc-gateway-ceypay.php:670
 msgid "Waiting for payment..."
 msgstr ""
 
-#: includes/class-wc-gateway-ceypay.php:443
+#: includes/class-wc-gateway-ceypay.php:162
+msgid "Payment under review"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:163
+msgid "Refreshing QR..."
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:164
+msgid "QR code expired"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:165
+msgid "CeyPay QR code"
+msgstr ""
+
+#. translators: %s: payment provider name, e.g. Binance
+#: includes/class-wc-gateway-ceypay.php:167
+msgid "Open %s app"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:168
+msgid "Open app"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:171
+msgid "Back to providers"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:172
+msgid "Close CeyPay modal"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:173
+msgid "Refresh QR code"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:174
+msgid "Refreshing..."
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:175
+msgid "Simulate success (test mode)"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:176
+msgid "Simulating..."
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:177
+msgid "Processing..."
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:178
+msgid "Paid! Redirecting..."
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:181
+msgid "Error"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:182
+msgid "Unknown error"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:183
+msgid "Connection error. Please try again."
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:184
+msgid "Error generating QR code"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:185
+msgid "Failed to refresh QR code"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:186
+msgid "Simulation failed: "
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:187
+msgid "Simulation error."
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:190
+msgid "Powered by"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:191
+msgid "Terms of Service"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:192
+msgid "Privacy Policy"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:193
+msgid "By continuing, you agree to our"
+msgstr ""
+
+#. translators: %s: support email address
+#: includes/class-wc-gateway-ceypay.php:195
+msgid "Need some help?<br>Reach %s"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:395
+msgid "This payment method is temporarily unavailable. Please choose another one."
+msgstr ""
+
+#. translators: %s: store currency code
+#: includes/class-wc-gateway-ceypay.php:416
+msgid "CeyPay does not support payments in %s."
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:519
+msgid "Enable/Disable"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:521
+msgid "Enable CeyPay payment"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:525
+msgid "Test mode"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:527
+msgid "Enable test mode"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:529
+msgid "Place the gateway in test mode using test API keys."
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:533
+msgid "Merchant ID"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:535
 msgid "Your CeyPay Merchant ID."
 msgstr ""
 
-#: ceypay-payment-gateway.php:230
-msgid "Your CeyPay payment gateway is almost ready! To start accepting crypto payments, you must configure your <strong>Merchant ID</strong>."
+#: includes/class-wc-gateway-ceypay.php:540
+msgid "Show branding"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:542
+msgid "Show \"Powered by CeyPay\" in the checkout modal"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:543
+msgid "Show you're a part of the crypto payments movement with a small CeyPay badge in the checkout modal."
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:553
+msgid "Analytics"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:555
+msgid "Enable usage analytics"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:556
+msgid "Help improve CeyPay by sharing anonymous payment flow data (e.g., provider selection, QR interactions, completion rates). No personal information, transaction amounts, or customer data is collected. Data is sent to Google Analytics."
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:603
+msgid "Awaiting CeyPay payment provider selection."
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:664
+msgid "Please scan the QR code below to complete your payment."
+msgstr ""
+
+#. translators: %s: Payment provider name (e.g., Binance, Bybit)
+#: includes/class-wc-gateway-ceypay.php:675
+msgid "Open %s App"
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:755
+msgid "Payment confirmed via CeyPay."
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:808
+msgid "Payment simulated via Test Mode."
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:1130
+msgid "Payment confirmed via CeyPay Webhook."
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:1174
+msgid "Payment is under user review via CeyPay."
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:1197
+msgid "Payment QR code expired via CeyPay. User can refresh to try again."
+msgstr ""
+
+#: includes/class-wc-gateway-ceypay.php:1218
+msgid "Payment failed via CeyPay Webhook."
 msgstr ""
