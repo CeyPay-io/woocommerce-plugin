@@ -136,6 +136,15 @@ function ceypay_refresh_disabled_providers( $api_url ) {
 add_action( 'ceypay_refresh_disabled_providers', 'ceypay_refresh_disabled_providers' );
 
 /**
+ * Clear pending provider-list refreshes on deactivation. The cached lists are
+ * removed in uninstall.php.
+ */
+function ceypay_deactivate() {
+    wp_unschedule_hook( 'ceypay_refresh_disabled_providers' );
+}
+register_deactivation_hook( __FILE__, 'ceypay_deactivate' );
+
+/**
  * Declare HPOS (High-Performance Order Storage) compatibility
  */
 function ceypay_declare_hpos_compatibility() {

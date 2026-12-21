@@ -470,7 +470,7 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
             $error_message = 'Payment error. Please try again.';
             if (isset($body['message'])) {
                 if (is_array($body['message'])) {
-                    $error_message = implode('<br>', $body['message']);
+                    $error_message = implode("\n", $body['message']);
                 } else {
                     $error_message = $body['message'];
                 }
