@@ -3,7 +3,7 @@
  * Plugin Name: CeyPay Payment Gateway
  * Plugin URI:  https://docs.ceypay.io/wordpress
  * Description: WooCommerce payment gateway for CeyPay IPG.
- * Version:     1.3.4
+ * Version:     1.3.5
  * Author:      CeyPay
  * Author URI:  https://ceypay.io/
  * Text Domain: ceypay-payment-gateway
@@ -121,6 +121,19 @@ function ceypay_init_gateway_class() {
     }
 }
 add_action( 'plugins_loaded', 'ceypay_init_gateway_class', 11 );
+
+/**
+ * Background refresh of the providers CeyPay has switched off, scheduled by
+ * WC_Gateway_CeyPay::get_disabled_providers() so checkout renders never wait on the API.
+ *
+ * @param string $api_url CeyPay API base URL.
+ */
+function ceypay_refresh_disabled_providers( $api_url ) {
+    if ( class_exists( 'WC_Gateway_CeyPay' ) ) {
+        WC_Gateway_CeyPay::refresh_disabled_providers( $api_url );
+    }
+}
+add_action( 'ceypay_refresh_disabled_providers', 'ceypay_refresh_disabled_providers' );
 
 /**
  * Declare HPOS (High-Performance Order Storage) compatibility

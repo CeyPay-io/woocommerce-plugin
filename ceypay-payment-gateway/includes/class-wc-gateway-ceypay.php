@@ -109,15 +109,7 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
         }
         $this->merchant_id    = $this->testmode ? '289caebb-ed95-465c-a967-68963bdd20de' : $this->get_option('merchant_id');
 
-        $this->api_url        = $this->testmode ? 'https://sandbox-api.ceypay.io/' : 'https://api.ceypay.io/';
-
-        // Local development override, e.g. to point at mock_server/. Defined in
-        // wp-config.php rather than exposed as a setting or filter, so payment
-        // traffic can only be redirected by someone with filesystem access.
-        // Ignored outside test mode so a live store cannot be misdirected.
-        if ($this->testmode && defined('CEYPAY_API_URL') && CEYPAY_API_URL) {
-            $this->api_url = CEYPAY_API_URL;
-        }
+        $this->api_url        = self::get_api_url($this->testmode);
 
         // Actions
         add_action('woocommerce_update_options_payment_gateways_' . $this->id, array($this, 'process_admin_options'));
@@ -154,6 +146,7 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
             'choose_method'     => __('Choose your preferred payment method.', 'ceypay-payment-gateway'),
             'test_mode_active'  => __('Test mode active: No real funds will be deducted.', 'ceypay-payment-gateway'),
             'coming_soon'       => __('Coming soon', 'ceypay-payment-gateway'),
+            'unavailable'       => __('Unavailable', 'ceypay-payment-gateway'),
             /* translators: %s: exchange name, e.g. Binance */
             'pay_via'           => __('Pay with crypto via %s', 'ceypay-payment-gateway'),
 
@@ -232,6 +225,8 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
                 'version'       => CEYPAY_VERSION,
                 'show_branding' => 'yes' === $this->get_option('show_branding') ? '1' : '0',
                 'i18n'          => self::get_i18n_strings(),
+                // Only where the modal can open: never costs the cart page, or a store with CeyPay off, a lookup
+                'disabled_providers' => ('yes' === $this->enabled && is_checkout()) ? self::get_disabled_providers($this->api_url) : array(),
             ));
         }
     }
@@ -394,6 +389,11 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
         $allowed_providers = array('BINANCE', 'BYBIT', 'BITAZZA', 'KUCOIN');
         if (! in_array($provider, $allowed_providers, true)) {
             wp_send_json_error(array('message' => 'Invalid provider'));
+        }
+
+        // Providers CeyPay has switched off take no new payments
+        if (in_array($provider, self::get_disabled_providers($this->api_url), true)) {
+            wp_send_json_error(array('message' => __('This payment method is temporarily unavailable. Please choose another one.', 'ceypay-payment-gateway')));
         }
 
         $api_currency = self::get_api_currency($order->get_currency());
@@ -793,6 +793,94 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
         $order->payment_complete($transaction_id);
         $order->add_order_note(__('Payment simulated via Test Mode.', 'ceypay-payment-gateway'));
         wp_send_json_success(array('status' => 'SUCCESS'));
+    }
+
+    /**
+     * The CeyPay API base URL for live or test mode.
+     *
+     * @param bool $testmode Whether the gateway is in test mode.
+     * @return string Base URL with a trailing slash
+     */
+    public static function get_api_url($testmode)
+    {
+        // Local development override, e.g. to point at mock_server/. Defined in
+        // wp-config.php rather than exposed as a setting or filter, so payment
+        // traffic can only be redirected by someone with filesystem access.
+        // Ignored outside test mode so a live store cannot be misdirected.
+        if ($testmode && defined('CEYPAY_API_URL') && CEYPAY_API_URL) {
+            return CEYPAY_API_URL;
+        }
+        return $testmode ? 'https://sandbox-api.ceypay.io/' : 'https://api.ceypay.io/';
+    }
+
+    /**
+     * The exchange providers CeyPay has switched off (GET /payment/providers), e.g. array('KUCOIN').
+     *
+     * Page renders only read the cache: a fresh list (5 minutes) is returned as is, and a stale one
+     * is returned while a background WP-Cron event refreshes it. Only the very first lookup on a
+     * store, with nothing cached at all, waits on the API (2 s at most). On any failure every
+     * provider stays on: CeyPay still refuses a switched-off provider when the payment is created.
+     *
+     * @param string $api_url CeyPay API base URL.
+     * @return string[] Disabled provider IDs
+     */
+    public static function get_disabled_providers($api_url)
+    {
+        $key = 'ceypay_disabled_providers_' . md5($api_url);
+
+        $fresh = get_transient($key);
+        if (is_array($fresh)) {
+            return $fresh;
+        }
+
+        $stale = get_option($key, null);
+        if (is_array($stale)) {
+            if (! wp_next_scheduled('ceypay_refresh_disabled_providers', array($api_url))) {
+                wp_schedule_single_event(time(), 'ceypay_refresh_disabled_providers', array($api_url));
+            }
+            return $stale;
+        }
+
+        return self::refresh_disabled_providers($api_url);
+    }
+
+    /**
+     * Fetch the disabled providers from CeyPay and cache them. Runs from WP-Cron
+     * (ceypay_refresh_disabled_providers), and inline only on a store's first lookup.
+     *
+     * @param string $api_url CeyPay API base URL.
+     * @return string[] Disabled provider IDs
+     */
+    public static function refresh_disabled_providers($api_url)
+    {
+        $key = 'ceypay_disabled_providers_' . md5($api_url);
+
+        $response = wp_remote_get(trailingslashit($api_url) . 'payment/providers', array(
+            'timeout' => 2,
+            'headers' => array('Accept' => 'application/json')
+        ));
+        $body = is_wp_error($response) || 200 !== wp_remote_retrieve_response_code($response)
+            ? null
+            : json_decode(wp_remote_retrieve_body($response), true);
+
+        if (! isset($body['providers']) || ! is_array($body['providers'])) {
+            // Keep the last known list, and retry in a minute rather than on every page load
+            $last = get_option($key, array());
+            $last = is_array($last) ? $last : array();
+            set_transient($key, $last, MINUTE_IN_SECONDS);
+            return $last;
+        }
+
+        $disabled = array();
+        foreach ($body['providers'] as $item) {
+            if (isset($item['id'], $item['enabled']) && false === $item['enabled']) {
+                $disabled[] = strtoupper(sanitize_text_field($item['id']));
+            }
+        }
+
+        set_transient($key, $disabled, 5 * MINUTE_IN_SECONDS);
+        update_option($key, $disabled, false);
+        return $disabled;
     }
 
     /**

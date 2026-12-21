@@ -41,6 +41,10 @@ final class WC_Gateway_CeyPay_Blocks_Support extends AbstractPaymentMethodType {
             'version'       => CEYPAY_VERSION,
             'show_branding' => 'yes' === $this->get_setting( 'show_branding' ) ? '1' : '0',
             'i18n'          => WC_Gateway_CeyPay::get_i18n_strings(),
+            // Same key as the classic checkout's localize: whichever runs last defines ceypay_params
+            'disabled_providers' => $this->is_active()
+                ? WC_Gateway_CeyPay::get_disabled_providers( WC_Gateway_CeyPay::get_api_url( 'yes' === $this->get_setting( 'testmode' ) ) )
+                : array(),
         ) );
 
         // Enqueue Styles

@@ -228,6 +228,7 @@ jQuery(document).ready(function($) {
 
     // Append Modal to Body
     $('body').append(modalTemplate);
+    applyDisabledProviders();
 
     // Shared tooltip helper
     // interactive: the pointer is allowed into this tooltip (it has a link to
@@ -576,7 +577,7 @@ jQuery(document).ready(function($) {
         if (pollInterval) clearInterval(pollInterval);
 
         // Reset provider buttons state
-        $('.ceypay-provider-btn').removeClass('is-loading').removeAttr('aria-disabled');
+        $('.ceypay-provider-btn').removeClass('is-loading').not('.ceypay-provider-btn--disabled').removeAttr('aria-disabled');
 
         // Show provider selection with animation
         showProviderSelection(true);
@@ -915,8 +916,22 @@ jQuery(document).ready(function($) {
         }, 6000);
     }
 
+    // Grey out providers CeyPay has switched off (ceypay_params.disabled_providers, e.g. ["KUCOIN"])
+    function applyDisabledProviders() {
+        var disabled = (window.ceypay_params && ceypay_params.disabled_providers) || [];
+        $.each(disabled, function(_, id) {
+            var $btn = $('.ceypay-provider-btn[data-provider="' + id + '"]');
+            if (!$btn.length || $btn.hasClass('ceypay-provider-btn--disabled')) return;
+            $btn.addClass('ceypay-provider-btn--disabled')
+                .attr('aria-disabled', 'true')
+                .removeAttr('tabindex');
+            $btn.find('.ceypay-chevron').replaceWith($('<span class="ceypay-badge"></span>').text(t('unavailable', 'Unavailable')));
+        });
+    }
+
     // Handle Provider Selection
     $(document).on('click', '.ceypay-provider-btn', function() {
+        if ($(this).hasClass('ceypay-provider-btn--disabled')) return;
         var provider = $(this).data('provider');
         var orderId = window.ceypayOrderData.order_id;
         var orderKey = window.ceypayOrderData.order_key;
