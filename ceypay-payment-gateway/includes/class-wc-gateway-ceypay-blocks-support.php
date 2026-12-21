@@ -41,6 +41,8 @@ final class WC_Gateway_CeyPay_Blocks_Support extends AbstractPaymentMethodType {
             'version'       => CEYPAY_VERSION,
             'show_branding' => 'yes' === $this->get_setting( 'show_branding' ) ? '1' : '0',
             'i18n'          => WC_Gateway_CeyPay::get_i18n_strings(),
+            // Same key as the classic checkout's localize: whichever runs last defines ceypay_params
+            'disabled_providers' => $this->disabled_providers(),
         ) );
 
         // Enqueue Styles
@@ -65,12 +67,27 @@ final class WC_Gateway_CeyPay_Blocks_Support extends AbstractPaymentMethodType {
         return [ 'ceypay-blocks-integration' ];
     }
 
+    /**
+     * Disabled providers, looked up only on the checkout page itself: never in the editor, on the
+     * Cart block, or with CeyPay off, matching the classic checkout.
+     *
+     * @return string[]
+     */
+    private function disabled_providers() {
+        if ( ! $this->is_active() || is_admin() || ! is_checkout() ) {
+            return array();
+        }
+        return WC_Gateway_CeyPay::get_disabled_providers( WC_Gateway_CeyPay::get_api_url( 'yes' === $this->get_setting( 'testmode' ) ) );
+    }
+
     public function get_payment_method_data() {
         return [
             'title'       => $this->get_setting( 'title', 'CeyPay' ),
             'testmode'    => 'yes' === $this->get_setting( 'testmode' ),
             'description' => __( 'Pay securely with CeyPay using digital currency balance on your favorite CEX.', 'ceypay-payment-gateway' ),
             'supports'    => $this->get_supported_features(),
+            // Exchanges CeyPay has switched off: their chips are left out of the label
+            'disabled_providers' => $this->disabled_providers(),
             // Selectable providers, then the announced ones the block renders as
             // "Coming soon". Keep in sync with the modal in ceypay-checkout.js.
             'icons'       => [

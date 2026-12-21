@@ -425,6 +425,10 @@
     transform-origin: top center;
 }
 
+.ceypay-error-message span {
+    white-space: pre-line;
+}
+
 .ceypay-error-message.is-hiding {
     animation: ceypay-fade-out 0.3s ease-in forwards;
 }

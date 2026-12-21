@@ -118,6 +118,12 @@ mode under WooCommerce > Settings > Payments > CeyPay.
     }
     ```
 
+
+### Payment Provider Availability
+*   **URL:** `GET /payment/providers`
+*   **Description:** Which exchange providers take new payments. Set `MOCK_DISABLED_PROVIDERS=KUCOIN` (comma-separated) before starting the server to switch providers off; the checkout modal then greys them out.
+*   **Response:** `{"providers": [{"id": "BYBIT", "enabled": true}, {"id": "BINANCE", "enabled": true}, {"id": "KUCOIN", "enabled": false}]}`
+
 ### 4. Check Payment Status
 *   **URL:** `GET /payment/<transaction_id>`
 *   **Description:** Checks the status of a specific transaction.

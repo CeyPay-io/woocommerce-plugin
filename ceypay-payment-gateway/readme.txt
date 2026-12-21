@@ -4,7 +4,7 @@ Tags: woocommerce, payment gateway, cryptocurrency, qr payment, checkout
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.4
+Stable tag: 1.3.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -83,6 +83,7 @@ When a customer initiates a payment, this plugin sends order information to the 
 * Data sent: Merchant ID, order number, order total and currency, the name of each item in the order, and the customer's billing details (first and last name, email address, phone number, street address, city, postal code and country)
 * When: Every time a customer selects a payment provider at checkout, and when the resulting payment status is polled
 * Also sent: The store's webhook callback URL, so CeyPay can notify the site when payment completes
+* Also requested: Which payment providers CeyPay has temporarily switched off (GET /payment/providers). Nothing about the store, order or customer is sent. Requested from the server when WooCommerce checks which payment methods are available (checkout, cart and mini-cart) or renders the checkout with CeyPay enabled, at most once every 5 minutes, usually in the background via WP-Cron; and once more each time a customer picks a payment provider
 
 The payment modal displays the notice "By continuing, you agree to our Terms of Service & Privacy Policy", linking to the two documents listed above. These are the terms governing the payment the customer is about to make through CeyPay, and the notice appears only inside the modal, after the customer has chosen CeyPay at checkout. It is a disclosure required for the transaction, not promotion of the service. The optional "Powered by CeyPay" credit is separate: it is off by default and shown only if the store owner enables it in the gateway settings.
 
@@ -91,6 +92,9 @@ The payment modal displays the notice "By continuing, you agree to our Terms of 
 For a summary of how this plugin handles user data, please refer to the "External Services" section above.
 
 == Changelog ==
+
+= 2026-12-21 - v1.3.5 =
+* payment methods CeyPay has temporarily switched off are shown greyed out as "Unavailable" in the checkout modal
 
 = 2026-10-02 - v1.3.4 =
 * adds support for stores priced in USD, charged as USDT
