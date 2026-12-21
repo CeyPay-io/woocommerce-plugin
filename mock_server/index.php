@@ -1045,7 +1045,6 @@ if ($route_path === '/payment/create' && $method === 'POST') {
     exit;
 }
 
-// 3. Check Status (GET /payment/<transaction_id>)
 // Provider availability (GET /payment/providers). Switch providers off with the
 // MOCK_DISABLED_PROVIDERS env var, e.g. MOCK_DISABLED_PROVIDERS=KUCOIN. Must come
 // before the /payment/{id} status route, which would otherwise match it.
@@ -1060,6 +1059,7 @@ if ($route_path === '/payment/providers' && $method === 'GET') {
     exit;
 }
 
+// 3. Check Status (GET /payment/<transaction_id>)
 if (preg_match('#^/payment/([^/]+)$#', $route_path, $matches) && $method === 'GET') {
     $transaction_id = $matches[1];
     $orders = get_orders();

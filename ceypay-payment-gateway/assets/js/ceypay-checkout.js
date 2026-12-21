@@ -457,6 +457,9 @@ jQuery(document).ready(function($) {
 
                     // Show QR view with new data
                     showQrView(newData);
+                } else if (response.data && response.data.code === 'provider_unavailable') {
+                    // Switched off since it was picked: grey it out and let the shopper pick another
+                    providerUnavailable(data.provider, response.data.message);
                 } else {
                     if (isAuto) {
                         // Auto-refresh failed, show manual button
@@ -744,6 +747,20 @@ jQuery(document).ready(function($) {
         el.addEventListener('transitionend', done);
     }
 
+    function markProviderDisabled(provider) {
+        ceypay_params.disabled_providers = (ceypay_params.disabled_providers || []).concat([provider]);
+        applyDisabledProviders();
+    }
+
+    // A QR refresh found the shopper's provider switched off: back to the list, with it greyed out
+    function providerUnavailable(provider, message) {
+        if (pollInterval) clearInterval(pollInterval);
+        markProviderDisabled(provider);
+        $('.ceypay-provider-btn').removeClass('is-loading').not('.ceypay-provider-btn--disabled').removeAttr('aria-disabled');
+        showProviderSelection(true);
+        showCeyPayError(message || t('unavailable', 'Unavailable'));
+    }
+
     function showProviderSelection(animate) {
         $('#ceypay-provider-title').text(t('select_provider', 'Select provider'));
         $('#ceypay-subtitle').text(t('choose_method', 'Choose your preferred payment method.')).show();
@@ -986,8 +1003,7 @@ jQuery(document).ready(function($) {
                     $btn.removeClass('is-loading').removeAttr('aria-disabled');
                     // Switched off since the page loaded: grey it out like the others
                     if (response.data && response.data.code === 'provider_unavailable') {
-                        ceypay_params.disabled_providers = (ceypay_params.disabled_providers || []).concat([provider]);
-                        applyDisabledProviders();
+                        markProviderDisabled(provider);
                     }
                 }
             },

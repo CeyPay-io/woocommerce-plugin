@@ -244,7 +244,9 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
     public function custom_gateway_icon($icon, $gateway_id)
     {
         // Only modify icon for this gateway on checkout page
-        if ($gateway_id === $this->id && is_checkout()) {
+        // The "Powered by Bybit" pill is left out while CeyPay has Bybit switched off
+        if ($gateway_id === $this->id && is_checkout()
+            && ! in_array('BYBIT', self::get_disabled_providers($this->api_url), true)) {
             $blue_pill_url = CEYPAY_PLUGIN_URL . 'assets/images/ceypay-pill-bybit.png';
             $icon = '<img src="' . esc_url($blue_pill_url) . '" alt="' . esc_attr($this->get_title()) . '" style="width: 100px; height: auto;" />';
         }
@@ -380,15 +382,14 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
         }
 
         // Validate the provider before touching the order
-        $allowed_providers = array('BINANCE', 'BYBIT', 'BITAZZA', 'KUCOIN');
-        if (! in_array($provider, $allowed_providers, true)) {
+        if (! in_array($provider, self::LIVE_PROVIDERS, true)) {
             wp_send_json_error(array('message' => 'Invalid provider'));
         }
 
-        // Providers CeyPay has switched off take no new payments. Checked live, not from the cache,
-        // so a provider switched back on works at once; if CeyPay can't be reached, its own refusal
-        // at payment creation decides instead.
-        $disabled_now = self::refresh_disabled_providers($this->api_url, true);
+        // Providers CeyPay has switched off take no new payments. Checked against a list at most a
+        // minute old, so a provider switched back on works soon after; if CeyPay can't be reached,
+        // its own refusal at payment creation decides instead.
+        $disabled_now = self::recent_disabled_providers($this->api_url);
         if (is_array($disabled_now) && in_array($provider, $disabled_now, true)) {
             wp_send_json_error(array(
                 'code'    => 'provider_unavailable',
@@ -833,8 +834,9 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
      * Reads are served from cache: a list fetched in the last 5 minutes is returned as is, and an
      * older one is returned while a background WP-Cron event refreshes it. The API is called inline
      * (2 s timeout) only on a store's very first lookup, or when the list is over 15 minutes old
-     * because WP-Cron isn't running. On any failure the last known list (empty at first) is kept,
-     * so every provider stays on: CeyPay still refuses a switched-off provider at payment creation.
+     * because WP-Cron isn't running. On a failure the last good list (empty at first) is kept, and
+     * once that list is over an hour old it is dropped so every provider stays on (fail open):
+     * CeyPay still refuses a switched-off provider at payment creation.
      *
      * @param string $api_url CeyPay API base URL.
      * @return string[] Disabled provider IDs
@@ -854,7 +856,40 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
         if ($age > 5 * MINUTE_IN_SECONDS && ! wp_next_scheduled('ceypay_refresh_disabled_providers', array($api_url))) {
             wp_schedule_single_event(time(), 'ceypay_refresh_disabled_providers', array($api_url));
         }
-        return $stored['list'];
+        return self::usable_list($stored);
+    }
+
+    /**
+     * The disabled providers for a shopper's pick, at most a minute old. Reuses a list fetched in
+     * the last 60 s, otherwise asks CeyPay (2 s timeout). Returns null when the last attempt
+     * failed, so the caller lets CeyPay's own refusal at payment creation decide.
+     *
+     * @param string $api_url CeyPay API base URL.
+     * @return string[]|null Disabled provider IDs, or null if unknown
+     */
+    public static function recent_disabled_providers($api_url)
+    {
+        $stored = get_option(self::disabled_providers_key($api_url), null);
+        if (is_array($stored) && isset($stored['list'], $stored['at']) && is_array($stored['list'])
+            && time() - (int) $stored['at'] < MINUTE_IN_SECONDS) {
+            // Also skips retrying a failed attempt for a minute
+            $ok = isset($stored['ok_at']) && (int) $stored['ok_at'] === (int) $stored['at'];
+            return $ok ? $stored['list'] : null;
+        }
+        return self::refresh_disabled_providers($api_url, true);
+    }
+
+    /**
+     * The stored list, or an empty one once the last good fetch is over an hour old, so a stale
+     * "all off" list can't hide CeyPay for the length of an API outage.
+     *
+     * @param array $stored Option value: list, at (last attempt), ok_at (last good fetch).
+     * @return string[]
+     */
+    private static function usable_list($stored)
+    {
+        $ok_at = isset($stored['ok_at']) ? (int) $stored['ok_at'] : 0;
+        return (time() - $ok_at > HOUR_IN_SECONDS) ? array() : $stored['list'];
     }
 
     /**
@@ -878,23 +913,31 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
             : json_decode(wp_remote_retrieve_body($response), true);
 
         if (! isset($body['providers']) || ! is_array($body['providers'])) {
-            $reason = is_wp_error($response)
-                ? $response->get_error_message()
-                : 'HTTP ' . wp_remote_retrieve_response_code($response);
+            if (is_wp_error($response)) {
+                $reason = $response->get_error_message();
+            } elseif (200 !== wp_remote_retrieve_response_code($response)) {
+                $reason = 'HTTP ' . wp_remote_retrieve_response_code($response);
+            } else {
+                $reason = 'response has no providers list';
+            }
             if (function_exists('wc_get_logger')) {
                 wc_get_logger()->warning('Failed to fetch CeyPay payment provider status: ' . $reason, array('source' => 'ceypay'));
             }
-            // Keep the last known list (empty at first) and stamp the attempt, so the next one
-            // goes through WP-Cron in 5 minutes instead of blocking a page load
+            // Keep the last good list and its time (none at first) and stamp the attempt, so the
+            // next one goes through WP-Cron in 5 minutes instead of blocking a page load
             $stored = get_option($key, null);
             $last = (is_array($stored) && isset($stored['list']) && is_array($stored['list'])) ? $stored['list'] : array();
-            update_option($key, array('list' => $last, 'at' => time()), false);
-            return $strict ? null : $last;
+            $ok_at = (is_array($stored) && isset($stored['ok_at'])) ? (int) $stored['ok_at'] : 0;
+            $stored = array('list' => $last, 'at' => time(), 'ok_at' => $ok_at);
+            update_option($key, $stored, false);
+            return $strict ? null : self::usable_list($stored);
         }
 
         $disabled = array();
         foreach ($body['providers'] as $item) {
-            if (isset($item['id'], $item['enabled']) && false === $item['enabled'] && is_string($item['id'])) {
+            // The API sends a JSON boolean; 0 and "false" are read as off too
+            if (isset($item['id'], $item['enabled']) && is_string($item['id'])
+                && in_array($item['enabled'], array(false, 0, '0', 'false'), true)) {
                 $id = strtoupper($item['id']);
                 // Provider IDs only ever look like BINANCE or KUCOIN; drop anything else
                 if (preg_match('/^[A-Z0-9_]{1,32}$/', $id)) {
@@ -903,7 +946,8 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
             }
         }
 
-        update_option($key, array('list' => $disabled, 'at' => time()), false);
+        $now = time();
+        update_option($key, array('list' => $disabled, 'at' => $now, 'ok_at' => $now), false);
         return $disabled;
     }
 
