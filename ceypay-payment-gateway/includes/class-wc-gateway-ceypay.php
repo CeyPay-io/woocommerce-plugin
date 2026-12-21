@@ -150,6 +150,7 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
             'test_mode_active'  => __('Test mode active: No real funds will be deducted.', 'ceypay-payment-gateway'),
             'coming_soon'       => __('Coming soon', 'ceypay-payment-gateway'),
             'unavailable'       => __('Unavailable', 'ceypay-payment-gateway'),
+            'all_unavailable'   => __('CeyPay is unavailable right now. Please choose another payment method.', 'ceypay-payment-gateway'),
             /* translators: %s: exchange name, e.g. Binance */
             'pay_via'           => __('Pay with crypto via %s', 'ceypay-payment-gateway'),
 
@@ -845,13 +846,13 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
     {
         $stored = get_option(self::disabled_providers_key($api_url), null);
         if (! is_array($stored) || ! isset($stored['list'], $stored['at']) || ! is_array($stored['list'])) {
-            return self::refresh_disabled_providers($api_url);
+            return self::refresh_inline($api_url, array());
         }
 
         $age = time() - (int) $stored['at'];
         if ($age > 15 * MINUTE_IN_SECONDS) {
             // WP-Cron isn't refreshing it (DISABLE_WP_CRON, blocked loopback): fetch inline
-            return self::refresh_disabled_providers($api_url);
+            return self::refresh_inline($api_url, self::usable_list($stored));
         }
         if ($age > 5 * MINUTE_IN_SECONDS && ! wp_next_scheduled('ceypay_refresh_disabled_providers', array($api_url))) {
             wp_schedule_single_event(time(), 'ceypay_refresh_disabled_providers', array($api_url));
@@ -877,6 +878,28 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
             return $ok ? $stored['list'] : null;
         }
         return self::refresh_disabled_providers($api_url, true);
+    }
+
+    /**
+     * Fetch inline, one request at a time: while another request holds the lock (at most 30 s),
+     * return $fallback instead of also waiting on the API.
+     *
+     * @param string   $api_url  CeyPay API base URL.
+     * @param string[] $fallback List to use while another request is fetching.
+     * @return string[]
+     */
+    private static function refresh_inline($api_url, $fallback)
+    {
+        $lock = self::disabled_providers_key($api_url) . '_lock';
+        if (! add_option($lock, time(), '', false)) {
+            if (time() - (int) get_option($lock, 0) < 30) {
+                return $fallback;
+            }
+            update_option($lock, time(), false); // left behind by a request that died mid-fetch
+        }
+        $list = self::refresh_disabled_providers($api_url);
+        delete_option($lock);
+        return $list;
     }
 
     /**

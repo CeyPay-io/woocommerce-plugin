@@ -448,12 +448,7 @@ jQuery(document).ready(function($) {
                     window.ceypayOrderData = newData;
 
                     // Restore actions HTML
-                    var $actions = $('#ceypay-actions');
-                    var actionsHtml = '<a id="ceypay-deep-link" href="#" target="_blank" class="ceypay-btn ceypay-btn--primary">' + sprintf1(t('open_app', 'Open %s app'), toTitleCase(newData.provider)) + '</a>';
-                    if (data.test_mode) {
-                        actionsHtml += '<div id="ceypay-simulate-success" class="ceypay-btn ceypay-btn--ghost" role="button" tabindex="0">' + t('simulate_success', 'Simulate success (test mode)') + '</div>';
-                    }
-                    $actions.html(actionsHtml);
+                    renderQrActions(newData);
 
                     // Show QR view with new data
                     showQrView(newData);
@@ -480,6 +475,16 @@ jQuery(document).ready(function($) {
                 }
             }
         });
+    }
+
+    // The QR view's buttons: "Open <provider> app", plus the simulate button in test mode.
+    // showManualRefreshButton() replaces them with a Refresh button; this puts them back.
+    function renderQrActions(data) {
+        var actionsHtml = '<a id="ceypay-deep-link" href="#" target="_blank" class="ceypay-btn ceypay-btn--primary">' + sprintf1(t('open_app', 'Open %s app'), toTitleCase(data.provider)) + '</a>';
+        if (data.test_mode) {
+            actionsHtml += '<div id="ceypay-simulate-success" class="ceypay-btn ceypay-btn--ghost" role="button" tabindex="0">' + t('simulate_success', 'Simulate success (test mode)') + '</div>';
+        }
+        $('#ceypay-actions').html(actionsHtml);
     }
 
     function showManualRefreshButton(data) {
@@ -747,18 +752,25 @@ jQuery(document).ready(function($) {
         el.addEventListener('transitionend', done);
     }
 
-    function markProviderDisabled(provider) {
+    // Greys the provider out. Returns the message to show: the server's, or, when that was the last
+    // provider still on, one pointing the shopper to another payment method.
+    function markProviderDisabled(provider, message) {
         ceypay_params.disabled_providers = (ceypay_params.disabled_providers || []).concat([provider]);
         applyDisabledProviders();
+        if (!$('.ceypay-provider-btn[data-provider]').not('.ceypay-provider-btn--disabled').length) {
+            return t('all_unavailable', 'CeyPay is unavailable right now. Please choose another payment method.');
+        }
+        return message || t('unavailable', 'Unavailable');
     }
 
     // A QR refresh found the shopper's provider switched off: back to the list, with it greyed out
     function providerUnavailable(provider, message) {
         if (pollInterval) clearInterval(pollInterval);
-        markProviderDisabled(provider);
+        autoRefreshAttempts = 0;
+        message = markProviderDisabled(provider, message);
         $('.ceypay-provider-btn').removeClass('is-loading').not('.ceypay-provider-btn--disabled').removeAttr('aria-disabled');
         showProviderSelection(true);
-        showCeyPayError(message || t('unavailable', 'Unavailable'));
+        showCeyPayError(message);
     }
 
     function showProviderSelection(animate) {
@@ -803,6 +815,12 @@ jQuery(document).ready(function($) {
         // Reset auto-refresh counter when showing new QR from provider selection
         if ($('#ceypay-view-provider').is(':visible')) {
             autoRefreshAttempts = 0;
+        }
+
+        // Left holding a Refresh button by an expired QR (then Back, or a refresh that found the
+        // provider switched off): put the app buttons back for this QR
+        if (!$('#ceypay-deep-link').length) {
+            renderQrActions(data);
         }
 
         // ceypay:analytics-start
@@ -999,12 +1017,12 @@ jQuery(document).ready(function($) {
                     showQrView(newData);
                 } else {
                     var msg = response.data.message || t('qr_generate_error', 'Error generating QR code');
-                    showCeyPayError(msg);
                     $btn.removeClass('is-loading').removeAttr('aria-disabled');
                     // Switched off since the page loaded: grey it out like the others
                     if (response.data && response.data.code === 'provider_unavailable') {
-                        markProviderDisabled(provider);
+                        msg = markProviderDisabled(provider, msg);
                     }
+                    showCeyPayError(msg);
                 }
             },
             error: function() {

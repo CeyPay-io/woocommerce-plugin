@@ -136,10 +136,20 @@ function ceypay_refresh_disabled_providers( $api_url ) {
 add_action( 'ceypay_refresh_disabled_providers', 'ceypay_refresh_disabled_providers' );
 
 /**
- * Clear pending provider-list refreshes on deactivation. The cached lists are
- * removed in uninstall.php.
+ * Clear pending provider-list refreshes on deactivation, on every site when
+ * network-deactivated. The cached lists are removed in uninstall.php.
+ *
+ * @param bool $network_wide Whether the plugin is being network-deactivated.
  */
-function ceypay_deactivate() {
+function ceypay_deactivate( $network_wide = false ) {
+    if ( is_multisite() && $network_wide ) {
+        foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $ceypay_site_id ) {
+            switch_to_blog( $ceypay_site_id );
+            wp_unschedule_hook( 'ceypay_refresh_disabled_providers' );
+            restore_current_blog();
+        }
+        return;
+    }
     wp_unschedule_hook( 'ceypay_refresh_disabled_providers' );
 }
 register_deactivation_hook( __FILE__, 'ceypay_deactivate' );
