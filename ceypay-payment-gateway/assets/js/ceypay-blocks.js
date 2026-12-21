@@ -55,14 +55,18 @@
 
     var CeyPayContent = function( props ) {
         var icons = settings.icons || {};
+        var disabled = settings.disabled_providers || [];
         var providers = [
-            { name: 'Binance PAY', src: icons.binance, bgColor: '#FFF9E6', borderColor: '#F0B90B' },
-            { name: 'PAY', src: icons.bybit, bgColor: '#FFF8E6', borderColor: '#FDB022' },
-            { name: 'KuCoin Pay', src: icons.kucoin, bgColor: '#E6FFF5', borderColor: '#10F48B' },
+            { id: 'BINANCE', name: 'Binance PAY', src: icons.binance, bgColor: '#FFF9E6', borderColor: '#F0B90B' },
+            { id: 'BYBIT', name: 'PAY', src: icons.bybit, bgColor: '#FFF8E6', borderColor: '#FDB022' },
+            { id: 'KUCOIN', name: 'KuCoin Pay', src: icons.kucoin, bgColor: '#E6FFF5', borderColor: '#10F48B' },
             { name: 'Freedom PAY', src: icons.bitazza, bgColor: '#E6FFF5', borderColor: '#10F48B' },
             { name: 'TON', src: icons.ton, bgColor: '#E8F4FD', borderColor: '#0098EA' },
             { name: 'Solana', src: icons.solana, bgColor: '#F5E6FF', borderColor: '#9945FF' }
-        ];
+        ].filter( function( p ) {
+            // Leave out exchanges CeyPay has switched off
+            return ! p.id || disabled.indexOf( p.id ) === -1;
+        } );
 
         return el( 'div', { className: 'ceypay-block-content' }, 
             el( 'div', { className: 'ceypay-description', style: { marginBottom: '10px', color: '#666' } }, 

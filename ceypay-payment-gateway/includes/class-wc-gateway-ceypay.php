@@ -4,6 +4,9 @@ if (! defined('ABSPATH')) exit;
 // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- WooCommerce payment gateway naming convention
 class WC_Gateway_CeyPay extends WC_Payment_Gateway
 {
+    /** Exchanges a shopper can pay with today (Bitazza is still "Coming soon") */
+    const LIVE_PROVIDERS = array('BINANCE', 'BYBIT', 'KUCOIN');
+
 
     /**
      * Test mode setting.
@@ -281,6 +284,11 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
             return false;
         }
 
+        // Hide the gateway when CeyPay has switched off every exchange it can pay with
+        if ($is_available && ! array_diff(self::LIVE_PROVIDERS, self::get_disabled_providers($this->api_url))) {
+            return false;
+        }
+
         return $is_available;
     }
 
@@ -371,6 +379,17 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
             wp_send_json_error(array('message' => 'Invalid parameters'));
         }
 
+        // Validate the provider before touching the order
+        $allowed_providers = array('BINANCE', 'BYBIT', 'BITAZZA', 'KUCOIN');
+        if (! in_array($provider, $allowed_providers, true)) {
+            wp_send_json_error(array('message' => 'Invalid provider'));
+        }
+
+        // Providers CeyPay has switched off take no new payments
+        if (in_array($provider, self::get_disabled_providers($this->api_url), true)) {
+            wp_send_json_error(array('message' => __('This payment method is temporarily unavailable. Please choose another one.', 'ceypay-payment-gateway')));
+        }
+
         // ceypay:analytics-start
         // Store GA client ID for server-side event correlation
         if (! empty($ga_client_id)) {
@@ -384,17 +403,6 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
         // Clear any previous payment status (e.g., EXPIRED) when generating new QR
         $order->delete_meta_data('_ceypay_payment_status');
         $order->save();
-
-        // Validate provider
-        $allowed_providers = array('BINANCE', 'BYBIT', 'BITAZZA', 'KUCOIN');
-        if (! in_array($provider, $allowed_providers, true)) {
-            wp_send_json_error(array('message' => 'Invalid provider'));
-        }
-
-        // Providers CeyPay has switched off take no new payments
-        if (in_array($provider, self::get_disabled_providers($this->api_url), true)) {
-            wp_send_json_error(array('message' => __('This payment method is temporarily unavailable. Please choose another one.', 'ceypay-payment-gateway')));
-        }
 
         $api_currency = self::get_api_currency($order->get_currency());
         if (null === $api_currency) {
@@ -864,6 +872,12 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
             : json_decode(wp_remote_retrieve_body($response), true);
 
         if (! isset($body['providers']) || ! is_array($body['providers'])) {
+            $reason = is_wp_error($response)
+                ? $response->get_error_message()
+                : 'HTTP ' . wp_remote_retrieve_response_code($response);
+            if (function_exists('wc_get_logger')) {
+                wc_get_logger()->warning('Failed to fetch CeyPay payment provider status: ' . $reason, array('source' => 'ceypay'));
+            }
             // Keep the last known list, and retry in a minute rather than on every page load
             $last = get_option($key, array());
             $last = is_array($last) ? $last : array();
@@ -873,8 +887,12 @@ class WC_Gateway_CeyPay extends WC_Payment_Gateway
 
         $disabled = array();
         foreach ($body['providers'] as $item) {
-            if (isset($item['id'], $item['enabled']) && false === $item['enabled']) {
-                $disabled[] = strtoupper(sanitize_text_field($item['id']));
+            if (isset($item['id'], $item['enabled']) && false === $item['enabled'] && is_string($item['id'])) {
+                $id = strtoupper($item['id']);
+                // Provider IDs only ever look like BINANCE or KUCOIN; drop anything else
+                if (preg_match('/^[A-Z0-9_]{1,32}$/', $id)) {
+                    $disabled[] = $id;
+                }
             }
         }
 

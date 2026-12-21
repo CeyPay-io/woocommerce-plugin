@@ -75,6 +75,10 @@ final class WC_Gateway_CeyPay_Blocks_Support extends AbstractPaymentMethodType {
             'testmode'    => 'yes' === $this->get_setting( 'testmode' ),
             'description' => __( 'Pay securely with CeyPay using digital currency balance on your favorite CEX.', 'ceypay-payment-gateway' ),
             'supports'    => $this->get_supported_features(),
+            // Exchanges CeyPay has switched off: their chips are left out of the label
+            'disabled_providers' => $this->is_active()
+                ? WC_Gateway_CeyPay::get_disabled_providers( WC_Gateway_CeyPay::get_api_url( 'yes' === $this->get_setting( 'testmode' ) ) )
+                : array(),
             // Selectable providers, then the announced ones the block renders as
             // "Coming soon". Keep in sync with the modal in ceypay-checkout.js.
             'icons'       => [

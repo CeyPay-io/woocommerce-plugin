@@ -920,7 +920,8 @@ jQuery(document).ready(function($) {
     function applyDisabledProviders() {
         var disabled = (window.ceypay_params && ceypay_params.disabled_providers) || [];
         $.each(disabled, function(_, id) {
-            var $btn = $('.ceypay-provider-btn[data-provider="' + id + '"]');
+            // Compare, don't build a selector: an odd id must never break the modal
+            var $btn = $('.ceypay-provider-btn').filter(function() { return $(this).attr('data-provider') === id; });
             if (!$btn.length || $btn.hasClass('ceypay-provider-btn--disabled')) return;
             $btn.addClass('ceypay-provider-btn--disabled')
                 .attr('aria-disabled', 'true')
@@ -931,7 +932,8 @@ jQuery(document).ready(function($) {
 
     // Handle Provider Selection
     $(document).on('click', '.ceypay-provider-btn', function() {
-        if ($(this).hasClass('ceypay-provider-btn--disabled')) return;
+        // Switched off, or a request already in flight (keyboard repeat bypasses pointer-events)
+        if ($(this).is('.ceypay-provider-btn--disabled, .is-loading')) return;
         var provider = $(this).data('provider');
         var orderId = window.ceypayOrderData.order_id;
         var orderKey = window.ceypayOrderData.order_key;
